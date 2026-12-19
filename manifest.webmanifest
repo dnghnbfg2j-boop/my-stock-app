@@ -1,0 +1,9 @@
+{
+  "name": "マイストック 日用品管理",
+  "short_name": "マイストック",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f6f7f4",
+  "theme_color": "#f6f7f4",
+  "lang": "ja"
+}
