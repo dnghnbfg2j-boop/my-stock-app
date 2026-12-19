@@ -20,7 +20,34 @@ function saveNewItem(){const name=fieldValue("newName").trim();if(!name){alert("
 function purchase(){show('<h3>購入を記録</h3>購入日<input id="buyDate" type="date" value="'+new Date().toLocaleDateString('sv-SE')+'">商品名<input id="buyName" autocomplete="off">数量<input id="buyQty" autocomplete="off"><button onclick="savePurchase()">保存</button>')}
 function savePurchase(){const name=fieldValue("buyName").trim();if(!name){alert("商品名を入力してね");return}purchases.push({date:fieldValue("buyDate"),name,qty:fieldValue("buyQty")});save();closeM()}
 function snapshot(){show('<h3>残量を報告</h3>報告日<input id="snapDate" type="date" value="'+new Date().toLocaleDateString('sv-SE')+'">品目ごとの残量<textarea id="snapText" placeholder="例：シャンプー：ストック1個、使用中半分"></textarea><button onclick="saveSnapshot()">保存</button>')}
-function saveSnapshot(){const text=fieldValue("snapText").trim();if(!text){alert("残量を入力してね");return}snaps.push({date:fieldValue("snapDate"),text});save();closeM()}
+function saveSnapshot(){
+ const text=fieldValue("snapText").trim();
+ if(!text){alert("残量を入力してね");return}
+ const lines=text.split(/\n+/).map(line=>line.trim()).filter(Boolean);
+ let updated=[];
+ let unmatched=[];
+ for(const line of lines){
+  const sep=line.search(/[:：]/);
+  if(sep<0){unmatched.push(line);continue}
+  const label=line.slice(0,sep).trim();
+  const value=line.slice(sep+1).trim();
+  if(!label||!value){unmatched.push(line);continue}
+  const norm=v=>v.toLowerCase().replace(/[\s　・（）()]/g,"");
+  const key=norm(label);
+  const candidates=items.filter(item=>{const n=norm(item.name);return n===key||n.startsWith(key)||key.startsWith(n)}).sort((a,b)=>norm(b.name).length-norm(a.name).length);
+  if(candidates.length!==1){unmatched.push(line);continue}
+  const item=candidates[0];
+  item.stock=value;
+  const pct=value.match(/(?:残量\s*)?(\d{1,3})\s*%/);
+  if(pct)item.level=Math.max(0,Math.min(100,Number(pct[1])));
+  updated.push(item.name);
+ }
+ snaps.push({date:fieldValue("snapDate"),text,updated:updated.slice()});
+ save();
+ closeM();
+ if(updated.length){alert("残量報告を保存したよ！\n在庫一覧も更新："+updated.join("、")+(unmatched.length?"\n\n品目を特定できなかった行："+unmatched.join("／"):""));}
+ else{alert("報告履歴には保存したよ。在庫一覧に反映できる「品目名：残量」の行が見つからなかったよ。\n例：シャンプー：ストック1個、使用中半分");}
+}
 function edit(i){show(`<h3>${esc(items[i].name)}</h3>残量メモ<input id="editStock" value="${esc(items[i].stock||"")}">目安残量％（不明なら空欄）<input id="editLevel" type="number" min="0" max="100" value="${items[i].level??""}"><button onclick="saveEdit(${i})">更新</button>`)}
 function saveEdit(i){items[i].stock=fieldValue("editStock");const v=fieldValue("editLevel");items[i].level=v===""?null:Math.max(0,Math.min(100,Number(v)));save();closeM()}
 function del(i){if(confirm(items[i].name+"を削除しますか？")){items.splice(i,1);save()}}render();
